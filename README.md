@@ -7,7 +7,7 @@ Part of [Struere](https://github.com/struere). Zero dependencies and zero UI
 coupling — works with any `ScrollingFrame` or custom viewport across Roblox and
 standalone Luau.
 
-[Documentation & live demo](https://struere.github.io/volvere/)
+Release: [v0.1.0](https://github.com/struere/volvere/releases/tag/v0.1.0) · [Documentation & live demo](https://struere.github.io/volvere/)
 
 ## Quick start
 
@@ -125,7 +125,8 @@ end)
 
 ## Install
 
-Build from source with the tools pinned in `rokit.toml`:
+Download `Volvere.rbxm` from [the latest release](https://github.com/struere/volvere/releases/latest),
+or build it yourself with the tools pinned in `rokit.toml`:
 
 ```sh
 rokit install
