@@ -1,0 +1,601 @@
+---
+import { Code, TabItem, Tabs } from '@astrojs/starlight/components';
+import BenchmarkChart from './BenchmarkChart.astro';
+import Demo from './Demo.astro';
+import { formatTime } from '../lib/format';
+import { ECOSYSTEM, LIBRARY } from '../lib/library.mjs';
+import { withBase } from '../lib/site.mjs';
+import type { BenchmarksData, QuickStartData } from '../lib/types';
+
+interface Props {
+	data: BenchmarksData;
+	quickstart: QuickStartData;
+}
+
+const { data, quickstart } = Astro.props;
+
+const guides = [
+	{ href: withBase('/getting-started/'), title: 'Getting started', text: LIBRARY.gettingStarted },
+	{ href: withBase('/api/'), title: 'API reference', text: 'Every function, option, guarantee and exported type.' },
+	{ href: withBase('/design/'), title: 'Design', text: LIBRARY.design },
+	{ href: withBase('/benchmarks/'), title: 'Benchmarks', text: 'What each operation costs, and how to measure it yourself.' },
+	{ href: withBase('/changelog/'), title: 'Changelog', text: 'What changed in each release.' },
+];
+---
+
+<div class="home">
+	<section class="hero-grid not-content" aria-label="Introduction">
+		<div class="intro">
+			<a class="release" href={withBase('/changelog/')}>
+				<span class="release-dot" aria-hidden="true"></span>
+				Version {data.version}
+			</a>
+			<p class="name" aria-hidden="true">{LIBRARY.name}</p>
+			<p class="summary">{LIBRARY.summary}</p>
+			<div class="actions">
+				<a class="action primary" href={withBase('/getting-started/')}>Get started</a>
+				<a class="action" href={withBase('/api/')}>API reference</a>
+				<a class="action plain" href={data.repoUrl}>GitHub</a>
+			</div>
+			<dl class="readings">
+				{
+					data.readings.map((r) => (
+						<div>
+							<dt>{r.label}</dt>
+							<dd>
+								<strong>{formatTime(r.ns)}</strong>
+							</dd>
+						</div>
+					))
+				}
+			</dl>
+			<p class="conditions">
+				Median time per operation in interpreted Luau. <a href={withBase('/benchmarks/')}>All benchmarks</a>
+			</p>
+		</div>
+
+		<div class="start">
+			<Tabs>
+				{
+					quickstart.tabs.map((tab) => (
+						<TabItem label={tab.label}>
+							<Code lang="luau" code={tab.code} />
+						</TabItem>
+					))
+				}
+			</Tabs>
+		</div>
+
+		<div class="demo">
+			<Demo />
+		</div>
+	</section>
+
+	<section class="rail not-content" aria-labelledby="home-capabilities">
+		<div class="rail-head">
+			<h2 id="home-capabilities">{LIBRARY.capabilitiesTitle}</h2>
+		</div>
+		<div class="capabilities">
+			{
+				LIBRARY.capabilities.map((c) => (
+					<div>
+						<h3>{c.title}</h3>
+						<p>{c.text}</p>
+					</div>
+				))
+			}
+		</div>
+	</section>
+
+	<section class="rail not-content" aria-labelledby="home-cost">
+		<div class="rail-head">
+			<h2 id="home-cost">What it costs</h2>
+			<p>Time per operation on a logarithmic scale. Further left is cheaper.</p>
+			<p><a href={withBase('/benchmarks/')}>How this was measured</a></p>
+		</div>
+		<BenchmarkChart rows={data.rows} />
+	</section>
+
+	{
+		Astro.slots.has('whats-new') && (
+			<section class="rail" aria-labelledby="home-new">
+				<div class="rail-head not-content">
+					<h2 id="home-new">What's in v{data.version}</h2>
+					<p>
+						<a href={withBase('/changelog/')}>Read the full changelog</a>
+					</p>
+				</div>
+				<div class="whats-new">
+					<slot name="whats-new" />
+				</div>
+			</section>
+		)
+	}
+
+	<section class="rail not-content" aria-labelledby="home-guides">
+		<div class="rail-head">
+			<h2 id="home-guides">Guides and reference</h2>
+		</div>
+		<ul class="guides">
+			{
+				guides.map((g) => (
+					<li>
+						<a href={g.href}>
+							<span class="guide-title">{g.title}</span>
+							<span class="guide-desc">{g.text}</span>
+							<svg class="guide-arrow" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+								<path d="M6 3.5L10.5 8L6 12.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+							</svg>
+						</a>
+					</li>
+				))
+			}
+		</ul>
+	</section>
+
+	<nav class="ecosystem not-content" aria-label="Struere libraries">
+		<a class="eco-org" href="https://github.com/struere">Struere</a>
+		<ul class="eco-list">
+			{
+				ECOSYSTEM.map((lib) => (
+					<li>
+						<a href={`https://struere.github.io/${lib.id}/`} aria-current={lib.id === LIBRARY.id ? 'page' : undefined}>
+							{lib.id === LIBRARY.id && <span class="eco-dot" aria-hidden="true" />}
+							<span class="eco-name">{lib.name}</span>
+							<span class="eco-role">{lib.role}</span>
+						</a>
+					</li>
+				))
+			}
+		</ul>
+	</nav>
+</div>
+
+<style>
+	.home {
+		color: var(--st-body);
+	}
+
+	.home :is(p, dl, dd, ol, ul, figure, h2, h3) {
+		margin: 0;
+	}
+
+	.home :is(section.not-content, .rail-head) a:not(.action, .release, .guides a) {
+		color: var(--sl-color-text-accent);
+		text-decoration-thickness: 1px;
+		text-underline-offset: 0.22em;
+	}
+
+	.home :is(section.not-content, .rail-head) a:not(.action, .release, .guides a):hover {
+		color: var(--st-ink);
+	}
+
+	.home section.not-content :not(pre) > code {
+		font-size: 0.9em;
+		overflow-wrap: anywhere;
+	}
+
+	.hero-grid {
+		display: grid;
+		grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+		gap: clamp(2.5rem, 4vw, 3.5rem) clamp(2rem, 4.5vw, 4.5rem);
+		padding-block: clamp(2.5rem, 5.5vw, 4.5rem) clamp(2.5rem, 5vw, 4rem);
+	}
+
+	.intro {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+	}
+
+	.release {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		border: 1px solid var(--st-border);
+		border-radius: 999px;
+		background: var(--st-surface);
+		color: var(--st-body);
+		padding: 0.25rem 0.75rem;
+		font-size: var(--sl-text-xs);
+		font-weight: 500;
+		text-decoration: none;
+		transition: border-color 0.16s var(--st-ease), color 0.16s var(--st-ease), background-color 0.16s var(--st-ease);
+	}
+
+	.release:hover {
+		border-color: var(--st-border-strong);
+		background: var(--st-surface-hover);
+		color: var(--st-ink);
+	}
+
+	.release-dot {
+		width: 0.4375rem;
+		height: 0.4375rem;
+		border-radius: 999px;
+		background: var(--st-accent);
+	}
+
+	.name {
+		color: var(--st-ink);
+		font-size: clamp(2.5rem, 4.4vw, 3.5rem);
+		font-weight: 600;
+		letter-spacing: -0.04em;
+		line-height: 1.02;
+		margin-top: 1.5rem !important;
+	}
+
+	.summary {
+		font-size: 1.0625rem;
+		line-height: 1.6;
+		margin-top: 1rem !important;
+		max-width: 29em;
+		text-wrap: pretty;
+	}
+
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.625rem;
+		margin-top: 1.75rem;
+	}
+
+	.action {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		border: 1px solid var(--st-border-strong);
+		border-radius: var(--st-radius);
+		background: var(--st-surface);
+		color: var(--st-ink);
+		padding: 0.5625rem 1.0625rem;
+		font-size: 0.9375rem;
+		font-weight: 500;
+		line-height: 1.3;
+		text-decoration: none;
+		transition: border-color 0.16s var(--st-ease), background-color 0.16s var(--st-ease), color 0.16s var(--st-ease), transform 0.12s var(--st-ease);
+	}
+
+	.action:hover {
+		border-color: var(--st-border-strong);
+		background: var(--st-surface-hover);
+		color: var(--st-ink);
+	}
+
+	.action:active {
+		transform: scale(0.985);
+	}
+
+	.action.primary {
+		border-color: var(--st-cta-bg);
+		background: var(--st-cta-bg);
+		color: var(--st-cta-ink);
+	}
+
+	.action.primary:hover {
+		border-color: var(--st-cta-bg-hover);
+		background: var(--st-cta-bg-hover);
+		color: var(--st-cta-ink);
+	}
+
+	.action.plain {
+		border-color: transparent;
+		background: transparent;
+		color: var(--st-muted);
+		padding-inline: 0.625rem;
+	}
+
+	.action.plain:hover {
+		background: transparent;
+		color: var(--st-ink);
+	}
+
+	.readings {
+		display: grid;
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		width: 100%;
+		margin-top: 2rem !important;
+		border: 1px solid var(--st-border);
+		border-radius: var(--st-radius-frame);
+		background: var(--st-surface);
+		overflow: hidden;
+	}
+
+	.readings > div {
+		padding: 0.875rem 1rem;
+	}
+
+	.readings > div + div {
+		border-inline-start: 1px solid var(--st-border);
+	}
+
+	.readings dt,
+	.readings dd span {
+		color: var(--st-muted);
+		font-size: var(--sl-text-xs);
+		line-height: 1.45;
+	}
+
+	.readings dd strong {
+		display: block;
+		color: var(--st-ink);
+		font-family: var(--sl-font-mono);
+		font-size: 1.125rem;
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+		letter-spacing: -0.02em;
+		line-height: 1.35;
+		margin-top: 0.1875rem;
+		white-space: nowrap;
+	}
+
+	.conditions {
+		color: var(--st-muted);
+		font-size: var(--sl-text-xs);
+		margin-top: 0.75rem !important;
+	}
+
+	.start {
+		min-width: 0;
+	}
+
+	.start :global([role='tabpanel'] pre) {
+		min-height: 16.5rem;
+	}
+
+	.lead {
+		color: var(--st-muted);
+		font-size: var(--sl-text-sm);
+		margin-top: 0.75rem !important;
+		max-width: 42rem;
+	}
+
+	.demo {
+		grid-column: 1 / -1;
+		min-width: 0;
+	}
+
+	.rail {
+		display: grid;
+		grid-template-columns: minmax(0, 3fr) minmax(0, 9fr);
+		gap: 2rem clamp(2rem, 4.5vw, 4.5rem);
+		border-top: 1px solid var(--st-border);
+		padding-block: clamp(2.75rem, 5.5vw, 4.25rem);
+	}
+
+	.rail-head {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 1rem;
+		font-size: var(--sl-text-sm);
+		line-height: 1.55;
+	}
+
+	.rail-head h2 {
+		color: var(--st-ink);
+		font-size: 1.375rem;
+		font-weight: 600;
+		letter-spacing: -0.025em;
+		line-height: 1.22;
+		text-wrap: balance;
+	}
+
+	.capabilities {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 1px;
+		background: var(--st-border);
+		border: 1px solid var(--st-border);
+		border-radius: var(--st-radius-frame);
+		overflow: hidden;
+	}
+
+	.capabilities > div {
+		background: var(--st-surface);
+		padding: 1.75rem;
+	}
+
+	.capabilities h3 {
+		color: var(--st-ink);
+		font-size: 1rem;
+		font-weight: 600;
+		letter-spacing: -0.015em;
+		line-height: 1.35;
+		margin-bottom: 0.5rem;
+	}
+
+	.capabilities p {
+		font-size: 0.9375rem;
+		line-height: 1.62;
+		max-width: 34rem;
+		text-wrap: pretty;
+	}
+
+	.whats-new {
+		max-width: 72ch;
+		min-width: 0;
+		margin-top: 0;
+		font-size: 0.9375rem;
+	}
+
+	.whats-new :global(:is(h2, h3, h4)) {
+		font-size: 1.0625rem;
+	}
+
+	.whats-new :global(:not(pre) > code) {
+		background: transparent;
+		border: 0;
+		padding: 0;
+		color: var(--st-ink);
+	}
+
+	.whats-new :global(:is(ul, ol)) {
+		padding-inline-start: 1.125rem;
+	}
+
+	.home .guides {
+		list-style: none;
+		padding: 0;
+		border: 1px solid var(--st-border);
+		border-radius: var(--st-radius-frame);
+		background: var(--st-surface);
+		overflow: hidden;
+	}
+
+	.guides li + li {
+		border-top: 1px solid var(--st-border);
+	}
+
+	.guides a {
+		display: grid;
+		grid-template-columns: minmax(0, 13.5rem) minmax(0, 1fr) auto;
+		align-items: center;
+		gap: 0.25rem 1.5rem;
+		padding: 0.875rem 1.25rem;
+		font-size: 0.9375rem;
+		text-decoration: none;
+		color: var(--st-body);
+		transition: background-color 0.15s var(--st-ease);
+	}
+
+	.guides a:hover {
+		background: var(--st-surface-hover);
+	}
+
+	.guide-title {
+		color: var(--st-ink);
+		font-weight: 500;
+	}
+
+	.guide-desc {
+		color: var(--st-muted);
+	}
+
+	.guide-arrow {
+		color: var(--st-muted);
+		transition: transform 0.15s var(--st-ease), color 0.15s var(--st-ease);
+	}
+
+	.guides a:hover .guide-arrow {
+		color: var(--st-ink);
+		transform: translateX(2px);
+	}
+
+	.ecosystem {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem 2rem;
+		border-top: 1px solid var(--st-border);
+		padding-block: 1.75rem 2.75rem;
+	}
+
+	.eco-org {
+		color: var(--st-ink);
+		font-size: var(--sl-text-sm);
+		font-weight: 600;
+		letter-spacing: -0.015em;
+		text-decoration: none;
+	}
+
+	.eco-org:hover {
+		color: var(--st-accent);
+	}
+
+	.eco-list {
+		display: flex;
+		flex-wrap: wrap;
+		list-style: none;
+		padding: 0;
+		gap: 0.375rem;
+	}
+
+	.eco-list a {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4375rem;
+		border: 1px solid var(--st-border);
+		border-radius: var(--st-radius);
+		background: var(--st-surface);
+		padding: 0.3125rem 0.6875rem;
+		font-size: var(--sl-text-xs);
+		text-decoration: none;
+		color: var(--st-body);
+		transition: border-color 0.15s var(--st-ease), background-color 0.15s var(--st-ease), color 0.15s var(--st-ease);
+	}
+
+	.eco-list a:hover {
+		border-color: var(--st-border-strong);
+		background: var(--st-surface-hover);
+		color: var(--st-ink);
+	}
+
+	.eco-list a[aria-current='page'] {
+		border-color: var(--st-accent-border);
+		background: var(--st-accent-wash);
+		color: var(--st-ink);
+	}
+
+	.eco-dot {
+		width: 0.375rem;
+		height: 0.375rem;
+		border-radius: 999px;
+		background: var(--st-accent);
+	}
+
+	.eco-name {
+		font-weight: 500;
+		color: var(--st-ink);
+	}
+
+	.eco-role {
+		color: var(--st-muted);
+	}
+
+	@media (max-width: 60rem) {
+		.hero-grid,
+		.rail {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.start :global([role='tabpanel'] pre) {
+			min-height: 0;
+		}
+	}
+
+	@media (max-width: 40rem) {
+		.capabilities {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.capabilities > div {
+			padding: 1.375rem;
+		}
+
+		.guides a {
+			grid-template-columns: minmax(0, 1fr) auto;
+			padding: 0.875rem 1rem;
+		}
+
+		.guide-desc {
+			grid-column: 1;
+		}
+
+		.guide-arrow {
+			grid-row: 1 / 3;
+			grid-column: 2;
+		}
+
+		.readings {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.readings > div + div {
+			border-inline-start: 0;
+			border-top: 1px solid var(--st-border);
+		}
+	}
+</style>

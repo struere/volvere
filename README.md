@@ -7,6 +7,8 @@ Part of [Struere](https://github.com/struere). Zero dependencies and zero UI
 coupling — works with any `ScrollingFrame` or custom viewport across Roblox and
 standalone Luau.
 
+[Documentation & live demo](https://struere.github.io/volvere/)
+
 ## Quick start
 
 ### Fixed-height 1D virtual list
@@ -162,6 +164,17 @@ On Windows, pin benchmarks to performance cores via:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File benchmarks/pinned.ps1 lune run benchmarks/bench.luau --rounds 11
+```
+
+### Documentation site
+
+Built with Astro Starlight from the Markdown docs in this repository:
+
+```sh
+cd tools/site
+npm ci
+npm run dev      # live preview
+npm run build    # sync docs, build, check links
 ```
 
 ## Licence

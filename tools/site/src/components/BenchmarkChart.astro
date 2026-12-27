@@ -1,0 +1,73 @@
+---
+// One dot per benchmark on a logarithmic time axis. The costs span several orders
+// of magnitude, so bars from zero would hide all but the slowest.
+import { formatTime } from '../lib/format';
+import type { BenchmarkRow } from '../lib/types';
+
+interface Props {
+	rows: BenchmarkRow[];
+}
+
+const { rows } = Astro.props;
+const logs = rows.map((r) => Math.log10(r.ns));
+const low = Math.floor(Math.min(...logs));
+const high = Math.max(low + 1, Math.ceil(Math.max(...logs)));
+const ticks = Array.from({ length: high - low + 1 }, (_, i) => 10 ** (low + i));
+const labelEvery = ticks.length > 5 ? 2 : 1;
+const at = (ns: number) => `--x:${(((Math.log10(ns) - low) / (high - low)) * 100).toFixed(2)}%`;
+---
+
+<div class="cx chart not-content">
+	<div class="cx-frame">
+		<figure class="cx-body" style={`--cx-ticks:${high - low}`}>
+			<figcaption class="cx-title">Time per operation (logarithmic, lower is better)</figcaption>
+			<div class="cx-rows">
+				{
+					rows.map((r) => (
+						<div class="cx-row">
+							<span class="cx-name">{r.label}</span>
+							<span class="cx-track">
+								<i class="dot" style={at(r.ns)} />
+							</span>
+							<span class="cx-value">{formatTime(r.ns)}</span>
+						</div>
+					))
+				}
+			</div>
+			<div class="cx-axis" aria-hidden="true">
+				<span>{ticks.map((t, i) => <span>{i % labelEvery === 0 && formatTime(t)}</span>)}</span>
+			</div>
+		</figure>
+	</div>
+</div>
+
+<style>
+	.chart {
+		--cx-label: 14rem;
+		--cx-value: 4.25rem;
+		min-width: 0;
+	}
+
+	.chart .cx-title {
+		margin-bottom: 0.75rem;
+	}
+
+	.dot {
+		position: absolute;
+		left: var(--x);
+		width: 0.625rem;
+		height: 0.625rem;
+		margin-inline-start: -0.3125rem;
+		border-radius: 999px;
+		background: var(--st-accent);
+		forced-color-adjust: none;
+	}
+
+	@media (max-width: 40rem) {
+		.chart .cx-row,
+		.chart .cx-axis {
+			--cx-label: 8.5rem;
+			--cx-value: 3.75rem;
+		}
+	}
+</style>

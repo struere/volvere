@@ -1,0 +1,202 @@
+---
+import { query } from '../lib/demo';
+
+const COUNT = 100_000;
+const SIZE = 36;
+const GAP = 4;
+const CAPACITY = 16;
+const VIEW = 300;
+const start = query(COUNT, SIZE, GAP, 0, VIEW, 2);
+const rows = Array.from({ length: CAPACITY }, (_, i) => i + 1);
+---
+
+<div class="cx demo-frame" data-window data-count={COUNT} data-size={SIZE} data-gap={GAP} data-capacity={CAPACITY}>
+	<div class="cx-frame split">
+		<div class="viewport" tabindex="0" role="region" aria-label="Virtual list of 100,000 items" style={`height:${VIEW}px`} data-viewport>
+			<div class="canvas" style={`height:${COUNT * (SIZE + GAP) - GAP}px`}>
+				{
+					rows.map((slot) => (
+						<div class="row" data-slot={slot} style={`top:${(slot - 1) * (SIZE + GAP)}px;height:${SIZE}px`} hidden={slot > start.last}>
+							<span data-label>Item {slot}</span>
+							<small>slot {slot}</small>
+						</div>
+					))
+				}
+			</div>
+		</div>
+		<div class="cx-body side">
+			<p class="cx-title">Scroll 100,000 rows made of {CAPACITY}</p>
+			<dl>
+				<div><dt>Range</dt><dd data-range>{start.first} to {start.last}</dd></div>
+				<div><dt>Rows in use</dt><dd data-used>{start.last - start.first + 1}</dd></div>
+				<div><dt>Rebound by last scroll</dt><dd data-rebound>0</dd></div>
+			</dl>
+			<form class="cx-control" data-jump>
+				<label class="cx-control-label" for="window-index">Center an item</label>
+				<span class="jump">
+					<input id="window-index" type="number" min="1" max={COUNT} value="50000" required />
+					<button type="submit">Go</button>
+				</span>
+			</form>
+			<p class="cx-note">Each item keeps its slot while visible, so scrolling one row rebinds one slot.</p>
+		</div>
+	</div>
+</div>
+
+<script>
+	import { query, slotOf } from '../lib/demo';
+
+	for (const root of document.querySelectorAll<HTMLElement>('[data-window]')) {
+		const [count, size, gap, capacity] = ['count', 'size', 'gap', 'capacity'].map((name) => Number(root.dataset[name]));
+		const stride = size + gap;
+		const viewport = root.querySelector<HTMLElement>('[data-viewport]')!;
+		const slots = [...root.querySelectorAll<HTMLElement>('[data-slot]')];
+		const bound = slots.map((slot, i) => (slot.hidden ? 0 : i + 1));
+		const put = (name: string, text: string) => {
+			root.querySelector(`[data-${name}]`)!.textContent = text;
+		};
+
+		const render = () => {
+			const { first, last } = query(count, size, gap, viewport.scrollTop, viewport.clientHeight, 2);
+			const used = new Set<number>();
+			let rebound = 0;
+			for (let index = first; index <= last; index++) {
+				const at = slotOf(index, capacity) - 1;
+				used.add(at);
+				if (bound[at] === index) continue;
+				bound[at] = index;
+				rebound++;
+				slots[at].hidden = false;
+				slots[at].style.top = `${(index - 1) * stride}px`;
+				slots[at].querySelector('[data-label]')!.textContent = `Item ${index.toLocaleString('en')}`;
+			}
+			slots.forEach((slot, at) => {
+				if (used.has(at)) return;
+				slot.hidden = true;
+				bound[at] = 0;
+			});
+			put('range', `${first.toLocaleString('en')} to ${last.toLocaleString('en')}`);
+			put('used', String(last - first + 1));
+			put('rebound', String(rebound));
+		};
+
+		viewport.addEventListener('scroll', render, { passive: true });
+		root.querySelector<HTMLFormElement>('[data-jump]')!.addEventListener('submit', (e) => {
+			e.preventDefault();
+			const index = Number(root.querySelector<HTMLInputElement>('input')!.value);
+			viewport.scrollTop = (index - 1) * stride + (size - viewport.clientHeight) / 2;
+		});
+		render();
+	}
+</script>
+
+<style>
+	.split {
+		display: grid;
+		grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+	}
+
+	.viewport {
+		position: relative;
+		overflow-y: auto;
+		overflow-anchor: none;
+		background: var(--st-recessed);
+		border-inline-end: 1px solid var(--st-border);
+	}
+
+	.viewport:focus-visible {
+		outline-offset: -2px;
+	}
+
+	.canvas {
+		position: relative;
+	}
+
+	.row {
+		position: absolute;
+		inset-inline: 0.75rem;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		border: 1px solid var(--st-border);
+		border-radius: var(--st-radius-sm);
+		background: var(--st-surface);
+		color: var(--st-ink);
+		padding-inline: 0.75rem;
+		font-size: var(--sl-text-sm);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.row[hidden] {
+		display: none;
+	}
+
+	small {
+		color: var(--st-accent);
+		font-family: var(--sl-font-mono);
+		font-size: var(--sl-text-xs);
+	}
+
+	.side {
+		display: grid;
+		gap: 1rem;
+		align-content: center;
+	}
+
+	dl > div {
+		display: flex;
+		justify-content: space-between;
+		gap: 1rem;
+		border-bottom: 1px solid var(--st-border);
+		padding-block: 0.375rem;
+	}
+
+	dt {
+		color: var(--st-muted);
+	}
+
+	dd {
+		color: var(--st-ink);
+		font-family: var(--sl-font-mono);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.jump {
+		display: flex;
+		gap: 0.5rem;
+	}
+
+	.jump > * {
+		border: 1px solid var(--st-border-strong);
+		border-radius: var(--st-radius);
+		background: var(--st-surface);
+		color: var(--st-ink);
+		padding: 0.375rem 0.75rem;
+		font: inherit;
+	}
+
+	.jump input {
+		width: 8rem;
+		min-width: 0;
+	}
+
+	.jump button {
+		font-weight: 500;
+		cursor: pointer;
+	}
+
+	.jump button:hover {
+		background: var(--st-surface-hover);
+	}
+
+	@media (max-width: 44rem) {
+		.split {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.viewport {
+			border-inline-end: 0;
+			border-bottom: 1px solid var(--st-border);
+		}
+	}
+</style>
