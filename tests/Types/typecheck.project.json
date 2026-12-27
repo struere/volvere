@@ -1,0 +1,11 @@
+{
+  "name": "VolvereTypecheck",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Volvere": { "$path": "../../src" },
+      "Valid": { "$path": "valid.luau" },
+      "Invalid": { "$path": "invalid.luau" }
+    }
+  }
+}

@@ -1,0 +1,68 @@
+name: Verify and build models
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions: {}
+
+env:
+  # Keep the versions in step with rokit.toml (tools/tests/release.spec.luau
+  # checks them) and each checksum with its release archive.
+  LUNE_VERSION: "0.10.4"
+  LUNE_SHA256: "ffba0bd404ae078c9543ef5ac12479938a741aab255768a11a08517ae963b288"
+  DARKLUA_VERSION: "0.19.0"
+  DARKLUA_SHA256: "353b7a7772cec97994fd991fb3c143b39654ff154bd6dabfd7abf9fbe9ab7ea8"
+  ARGON_VERSION: "2.0.29"
+  ARGON_SHA256: "a0c19a38953934cd3229bdc189be0537b46026c8096ac2a9c93a9bdfcfcafe13"
+  LUAU_LSP_VERSION: "1.70.1"
+  LUAU_LSP_SHA256: "1a2ea1ae4f98f8946cefd970a4b54853e11ab4775e6932faa7f60cf920346567"
+
+jobs:
+  build_model:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install pinned toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          mkdir -p "$HOME/.local/bin"
+
+          curl -fsSL -o "$tmp/lune.zip" "https://github.com/lune-org/lune/releases/download/v${LUNE_VERSION}/lune-${LUNE_VERSION}-linux-x86_64.zip"
+          echo "${LUNE_SHA256}  $tmp/lune.zip" | sha256sum -c -
+          unzip -o "$tmp/lune.zip" -d "$HOME/.local/bin" && chmod +x "$HOME/.local/bin/lune"
+
+          curl -fsSL -o "$tmp/darklua.zip" "https://github.com/seaofvoices/darklua/releases/download/v${DARKLUA_VERSION}/darklua-linux-x86_64.zip"
+          echo "${DARKLUA_SHA256}  $tmp/darklua.zip" | sha256sum -c -
+          unzip -o "$tmp/darklua.zip" -d "$HOME/.local/bin" && chmod +x "$HOME/.local/bin/darklua"
+
+          curl -fsSL -o "$tmp/argon.zip" "https://github.com/argon-rbx/argon/releases/download/${ARGON_VERSION}/argon-${ARGON_VERSION}-linux-x86_64.zip"
+          echo "${ARGON_SHA256}  $tmp/argon.zip" | sha256sum -c -
+          unzip -o "$tmp/argon.zip" -d "$HOME/.local/bin" && chmod +x "$HOME/.local/bin/argon"
+
+          curl -fsSL -o "$tmp/luau-lsp.zip" "https://github.com/JohnnyMorganz/luau-lsp/releases/download/${LUAU_LSP_VERSION}/luau-lsp-linux-x86_64.zip"
+          echo "${LUAU_LSP_SHA256}  $tmp/luau-lsp.zip" | sha256sum -c -
+          unzip -o "$tmp/luau-lsp.zip" -d "$HOME/.local/bin" && chmod +x "$HOME/.local/bin/luau-lsp"
+
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Run release verification gate
+        run: lune run tools/verify.luau
+
+      - name: Upload built Roblox models
+        uses: actions/upload-artifact@v7
+        with:
+          name: Volvere-models
+          path: |
+            build/Volvere.rbxm
+            build/Volvere-source.rbxm
+          retention-days: 14
