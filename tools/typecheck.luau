@@ -9,6 +9,7 @@ local fs = require("@lune/fs")
 local net = require("@lune/net")
 local process = require("@lune/process")
 local serde = require("@lune/serde")
+local task = require("@lune/task")
 
 local Diagnostics = require("./lib/diagnostics")
 local Toolchain = require("./lib/toolchain")
@@ -33,8 +34,21 @@ local function definitions(version: string, scratch: string): string
 	end
 	local url = `https://raw.githubusercontent.com/JohnnyMorganz/luau-lsp/{version}/scripts/globalTypes.d.luau`
 	print(`downloading {url}`)
-	local response = net.request({ url = url, method = "GET" })
-	assert(response.ok, `download failed: HTTP {response.statusCode} from {url}`)
+	-- GitHub answers with the occasional 503, which should not fail a release check.
+	local response: any
+	local problem = ""
+	for attempt = 1, 5 do
+		local sent, result = pcall(net.request, { url = url, method = "GET" })
+		if sent and result.ok then
+			response = result
+			break
+		end
+		problem = if sent then `HTTP {result.statusCode}` else tostring(result)
+		if attempt < 5 then
+			task.wait(2 ^ attempt)
+		end
+	end
+	assert(response, `download failed: {problem} from {url}`)
 	local got = serde.hash("sha256", response.body)
 	assert(got == wanted, `definitions hash mismatch: expected {wanted}, got {got}`)
 	local incoming = `{scratch}/definitions.tmp`
