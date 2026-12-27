@@ -357,5 +357,37 @@ do
 	assert(r.paddingBefore + (lastEnd - r.paddingBefore) + r.paddingAfter == r.totalSize)
 end
 
+-- Cross Fenwick power-of-two boundaries with fractional sizes and gaps.
+do
+	local V = load()
+	local random = makeRng(103)
+	local list = V.list({ count = 0, itemSize = 10.25, gap = 0.125 })
+	local sizes = {}
+	for round = 1, 256 do
+		local count = 1023 + round % 3
+		list:SetCount(count)
+		for i = #sizes, count + 1, -1 do sizes[i] = nil end
+		for i = #sizes + 1, count do sizes[i] = 10.25 end
+		for _ = 1, 16 do
+			local i = random() % count + 1
+			sizes[i] = 1 + (random() % 500) / 10
+			list:SetItemSize(i, sizes[i])
+		end
+		local probe = random() % count + 1
+		local offset = 0
+		for i, size in sizes do
+			if i == probe then
+				assert(math.abs(list:GetOffset(i) - offset) < 1e-7)
+				assert(list:IndexAtOffset(offset + 1e-6) == i)
+				assert(list:IndexAtOffset(offset + size - 1e-6) == i)
+				local range = list:Query(offset + 1e-6, size - 2e-6)
+				assert(range.firstIndex == i and range.lastIndex == i)
+			end
+			offset += size + 0.125
+		end
+		assert(math.abs(list:GetTotalSize() - (offset - 0.125)) < 1e-7)
+	end
+end
+
 finished()
 print("list_variable.spec: all variable-size Fenwick tests passed")
