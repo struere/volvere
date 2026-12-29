@@ -212,6 +212,21 @@ do
 	assert(selfHandle:Step() == true)
 	assert(selfHandle:IsDone() and selfHandle:GetCursor() == 3 and selfCount == 3)
 
+	-- Self-reset from inside workFn stops current Step immediately with cursor back at 0
+	local resetOnce = true
+	local resetCalls = 0
+	local resetHandle: any
+	resetHandle = Volvere.budget(5, 10, function(i: number)
+		resetCalls += 1
+		if i == 2 and resetOnce then
+			resetOnce = false
+			resetHandle:Reset()
+		end
+	end)
+	assert(resetHandle:Step() == false)
+	assert(resetHandle:GetCursor() == 0 and resetCalls == 2 and not resetHandle:IsDone())
+	assert(resetHandle:Step() == true and resetHandle:GetCursor() == 5 and resetCalls == 7)
+
 	-- Zero-count budget handle starts done and never invokes workFn
 	local zeroCalled = false
 	local zeroHandle = Volvere.budget(0, 0.002, function()

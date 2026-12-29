@@ -389,5 +389,25 @@ do
 	end
 end
 
+-- Exact power-of-two SetCount grow/shrink after variable mutation.
+do
+	local V = load()
+	local list = V.list({ count = 16, itemSize = 10, gap = 2 })
+	list:SetItemSize(8, 30)
+	local o: Oracle = { sizes = table.create(16, 10), defaultSize = 10, gap = 2 }
+	o.sizes[8] = 30
+	for _, target in { 17, 32, 33, 64, 65, 32, 16, 8, 7, 1, 0, 1, 9 } do
+		list:SetCount(target)
+		if target == 0 then
+			table.clear(o.sizes)
+		elseif target < #o.sizes then
+			for i = target + 1, #o.sizes do o.sizes[i] = nil end
+		else
+			for i = #o.sizes + 1, target do o.sizes[i] = 10 end
+		end
+		verifyMatchesOracle(list, o, `pow2-SetCount({target})`)
+	end
+end
+
 finished()
 print("list_variable.spec: all variable-size Fenwick tests passed")

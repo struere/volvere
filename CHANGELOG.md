@@ -2,6 +2,14 @@
 
 All notable changes to Volvere are documented here.
 
+## Unreleased
+
+### Changed
+- **Float binary-lifting step (`src/init.luau`):** `bitUpperBound` and `bitLowerBound` halve `step` with `step *= 0.5` (`while step >= 1`) instead of `bit32.rshift(step, 1)` (removing unused `bit32_rshift`). Keeps `pos` and `step` in doubles with no int/float roundtrips and produces bit-for-bit identical results. On 100k-item paired benchmarks (3 processes, 7 alternating rounds, pinned P-cores): `IndexAtOffset` **1.49×–1.57×** native / **1.08×–1.14×** interpreted; `Query` **1.38×–1.40×** native / **1.07×–1.11×** interpreted; `build`/`GetOffset`/`SetItemSize`/`AssignSlots` tied.
+- **Error levels under `-O2` inlining (`src/init.luau`):** validation helpers return error strings instead of calling `error(..., 3)`; each public function raises at level 2 itself so caller file and line survive inlining.
+- **Native verification & faster gate:** specs run in both interpreted and native modes (`Loader.luau` without `environment`); `tools/lib/native.luau` checks that `--!native` is set and the Fenwick updates, prefix sums and searches run at least 1.5× faster natively; `Gate.watchdog()` uses a cancellable `task.wait(0.05)` loop instead of `task.delay(15, ...)` (which Lune 0.10.4 waits out after `task.cancel`), eliminating the 15s wait per spec batch.
+- **Tests:** added `tests/Spec/errors.spec.luau` checking caller file and line on every public validation error in both modes, plus power-of-two `SetCount` grow/shrink and `BudgetHandle:Reset()`-inside-`workFn` specs.
+
 ## 0.1.0 - 26 December 2026
 
 Initial release of Volvere, part of [Struere](https://github.com/struere).

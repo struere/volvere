@@ -101,6 +101,14 @@ frame spikes or `budgetSeconds == 0`, each `:Step()` call guarantees forward
 progress of at least 1 item and respects re-entrant `:Cancel()` or `:Reset()`
 calls invoked from inside `workFn`.
 
+*Note:* native code runs `SetItemSizes`, `GetOffset` and `SetItemSize` about 9-11× and `IndexAtOffset` about 3.6× faster than the interpreter under Lune. `tools/lib/native.luau` enforces a 1.5× floor on each in `tools/verify.luau` to catch a silent fall back to the interpreter.
+
+### Rejected optimisation experiments
+
+- `bit32.bor(..., 0)` around Fenwick index updates and `pos + step`: slower in both modes (`GetOffset` 0.76× native / 0.80× interpreted, `IndexAtOffset` 0.88× / 0.91×, `Query` 0.85× / 0.88×) because Luau's table indexing works in doubles and the extra `bit32` ops add conversions.
+- `bit32.band(i, i - 1)` in `bitPrefixSum` combined with `bit32.bor(pos, step)` in binary lifting and `bit32.bor(i + low, 0)` in updates: slower on `IndexAtOffset` (0.91× native / 0.95× interpreted) and `Query` (0.93× / 0.97×).
+- Reusing `bitUpperBound`/`bitLowerBound` accumulators in `Query` by walking overscan via `sizes[k] + gap`: rejected due to 1-ULP differences against `bitPrefixSum` on non-dyadic fractional sizes.
+
 ## Benchmarks
 
 Measured with [benchmarks/bench.luau](../benchmarks/bench.luau) under Lune
