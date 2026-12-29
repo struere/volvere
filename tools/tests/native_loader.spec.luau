@@ -26,12 +26,17 @@ end
 function Hot.fail()
 	error("line 13")
 end
+local counter = injected
+function Hot.bump()
+	counter += 1
+	return counter
+end
 return Hot
 ]]
 )
 
-local function loadHot(native: boolean): any
-	local loader = Loader.new({ injected = 7 })
+local function loadHot(native: boolean, injected: number?): any
+	local loader = Loader.new({ injected = injected or 7 })
 	loader.native = native
 	return loader:require(`{DIR}/Hot.luau`)
 end
@@ -52,6 +57,13 @@ for _, hot in { interpreted, native } do
 	local ok, message = pcall(hot.fail)
 	assert(not ok and string.find(message, ":13: line 13", 1, true), `line numbers are kept: {message}`)
 end
+
+local other = loadHot(true, 50)
+assert(other ~= native and other.injected == 50, "cached code used a different loader's globals")
+assert(native.bump() == 8 and other.bump() == 51 and native.bump() == 9, "module state leaked between loaders")
+local path = `{DIR}/Hot.luau`
+fs.writeFile(path, (string.gsub(fs.readFile(path), "counter %+= 1", "counter += 2")))
+assert(loadHot(true).bump() == 9 and native.bump() == 10, "cached code ignored a source change")
 
 local slow, expected = fastest(interpreted.run)
 local fast, got = fastest(native.run)

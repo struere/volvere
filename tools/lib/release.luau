@@ -39,10 +39,11 @@ function Release.specs(dir: string): { string }
 end
 
 -- Checkout line endings are not part of a module.
-local function normalize(source: string): string
+function Release.normalize(source: string): string
 	local normalized = string.gsub(source, "\r\n", "\n")
 	return normalized
 end
+local normalize = Release.normalize
 
 -- The instances a model built from `dir` must hold, keyed by slash path.
 function Release.expectedTree(dir: string, name: string): Tree

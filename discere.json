@@ -1,0 +1,13 @@
+{
+  "commit": "95b9b15556a8dc4680414b2b003e50251f5844e0",
+  "files": {
+    "benchmarks/pinned.ps1": "d70e294101ba374118d3a75ff217a6ca94e5189e30f32640ab3e6da1d8ed44e7",
+    "tests/Harness/Gate.luau": "2d04264f24892b5b704619dfcd1d337229ae7f6ef918ea74d8cca906ccfb88d8",
+    "tests/Harness/Loader.luau": "1d972721ad2861911605433df1071259dd36d98e2dc7d716db82682b9a5f427a",
+    "tools/lib/release.luau": "4051f88eedbd2ca928db0d9d1f6324b6bb4e6536a837b3c78a29445d4cdb608a",
+    "tools/lib/toolchain.luau": "e2f734914f355dda0e325e14eba69b98a2d77fcf8add0cda6e0e3e235cbd5bcf",
+    "tools/tests/discere.spec.luau": "1548403faa208aa448553c56e711f91456ab81e77998e2839877fa5efcca6989",
+    "tools/tests/native_loader.spec.luau": "b7cce6baebf0da642cd936e5f5b8b068d836152c37acb55f32d55ea143402f0e"
+  },
+  "repository": "https://github.com/struere/discere"
+}

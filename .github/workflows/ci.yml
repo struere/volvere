@@ -11,8 +11,8 @@ permissions: {}
 env:
   # Keep the versions in step with rokit.toml (tools/tests/release.spec.luau
   # checks them) and each checksum with its release archive.
-  LUNE_VERSION: "0.10.4"
-  LUNE_SHA256: "ffba0bd404ae078c9543ef5ac12479938a741aab255768a11a08517ae963b288"
+  LUNE_VERSION: "0.11.2"
+  LUNE_SHA256: "319d7ffaca3a0c18ce3bea918f05a9c4d92baec66b9dde4b497d528bdead6b7e"
   DARKLUA_VERSION: "0.19.0"
   DARKLUA_SHA256: "353b7a7772cec97994fd991fb3c143b39654ff154bd6dabfd7abf9fbe9ab7ea8"
   ARGON_VERSION: "2.0.29"

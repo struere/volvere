@@ -6,10 +6,15 @@ local task = require("@lune/task")
 
 local Gate = {}
 
-function Gate.watchdog(): () -> ()
+-- Lune exits successfully when a spec's main chunk yields and nothing will
+-- resume it, so a call that blocks when it must not would pass unnoticed. Call
+-- this at the top of a spec and the returned function at its end: the waiting
+-- thread keeps the process alive and fails it after `seconds`, 15 by default.
+-- It polls because a cancelled timer still holds Lune open to its deadline.
+function Gate.watchdog(seconds: number?): () -> ()
 	local cancelled = false
-	local timer = task.spawn(function()
-		local deadline = os.clock() + 15
+	task.spawn(function()
+		local deadline = os.clock() + (seconds or 15)
 		while not cancelled do
 			if os.clock() >= deadline then
 				print("FAILED: the spec never finished; a call that must not yield did")
@@ -20,10 +25,21 @@ function Gate.watchdog(): () -> ()
 	end)
 	return function()
 		cancelled = true
-		task.cancel(timer)
 	end
 end
 
+-- Waits for deferred work: one resumption point, then up to a second more. Under load
+-- Lune can resume a `task.wait()` before a thread deferred earlier.
+function Gate.waitUntil(condition: () -> boolean)
+	local deadline = os.clock() + 1
+	repeat
+		task.wait()
+	until condition() or os.clock() >= deadline
+end
+
+-- A place for listeners to suspend. `hold` records the running thread and
+-- yields; `release` resumes the i-th held thread and fails the spec if the
+-- thread cannot be resumed or the listener raises out of it.
 function Gate.new()
 	local held: { thread } = {}
 	local gate = { held = held }
@@ -51,6 +67,8 @@ function Gate.new()
 	return gate
 end
 
+-- Luau has no collectgarbage("collect"): allocate until the collector has
+-- emptied `weak`, a table with weak values.
 function Gate.collected(weak: { any }): boolean
 	for _ = 1, 3000 do
 		if next(weak) == nil then
@@ -64,6 +82,7 @@ function Gate.collected(weak: { any }): boolean
 	return next(weak) == nil
 end
 
+-- Compares a log with a space-separated expectation, then empties it.
 function Gate.expectLog(log: { any }, expected: string, label: string)
 	local parts = {}
 	for i = 1, #log do

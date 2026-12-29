@@ -1,21 +1,28 @@
 --!strict
--- Loads the package's ModuleScripts under Lune. Each module gets a fake `script`
+-- Loads a library's ModuleScripts under Lune. Each module gets a fake `script`
 -- whose children are the files beside it, so `require(script.Parent.X)` and
--- `require(script.X)` work as in Roblox, plus any extra globals a spec passes.
--- Modules are cached per loader, like require(); make a new loader when module
--- state must not leak between cases.
+-- `require(script.X)` work as in Roblox, plus any extra globals a spec passes
+-- (a fake `game`, `task`, `warn`...). Modules are cached per loader, like
+-- require(); make a new loader when module state must not leak between cases.
+--
+-- Example:
+--	local Loader = require("../Harness/Loader")
+--	local loader = Loader.new({ game = fakeGame })
+--	local Library = loader:require("src/init.luau")
 
 local fs = require("@lune/fs")
 local luau = require("@lune/luau")
 local process = require("@lune/process")
 local roblox = require("@lune/roblox")
 
--- `lune run <spec> --native` loads every module as native code, as Roblox does.
+-- `lune run <spec> --native` loads every module as native code, as Roblox does. Before
+-- timing with it, check that `_VERSION` names a recent Luau: Lune 0.10.4 embeds 0.694.
 local NATIVE = table.find(process.args, "--native") ~= nil
 
 export type Loader = {
 	native: boolean,
 	globals: { [string]: any },
+	hosts: { [string]: any },
 	cache: { [string]: any },
 	nodes: { [string]: any },
 	require: (self: Loader, path: string) -> any,
@@ -24,20 +31,39 @@ export type Loader = {
 local Loader = {}
 Loader.__index = Loader
 
+-- Specs build many isolated runtimes from identical source. Share the compiled
+-- factory, whose parameters and module state are fresh on every invocation.
+local nativeFactories: { [string]: { source: string, create: (...any) -> any } } = {}
+
+-- The words of each source, found once: searching a module for every global name
+-- costs more than loading it.
+local sourceWords: { [string]: { [string]: true } } = {}
+
+local function wordsOf(source: string): { [string]: true }
+	local words = sourceWords[source]
+	if words == nil then
+		local found: { [string]: true } = {}
+		for word in string.gmatch(source, "[%w_]+") do
+			found[word] = true
+		end
+		sourceWords[source] = found
+		return found
+	end
+	return words
+end
+
 -- Loads `source` with `env` as its globals. Lune leaves a chunk interpreted, without
 -- a warning, when it has its own environment. Native code therefore takes the globals
 -- it mentions as parameters. The wrapper shares a line with the source, so line
--- numbers do not move. Compiling is slow, so each wrapper is compiled once; calling it
--- again still gives a module with fresh state.
-local compiled: { [string]: (...any) -> any } = {}
-
+-- numbers do not move.
 local function load(source: string, debugName: string, env: { [string]: any }, native: boolean): any
 	if not native then
 		return luau.load(source, { debugName = debugName, environment = env })()
 	end
 	local names, values = {}, {}
+	local words = wordsOf(source)
 	for name in env do
-		if string.find(source, `%f[%w_]{name}%f[^%w_]`) then
+		if words[name] then
 			table.insert(names, name)
 		end
 	end
@@ -45,21 +71,22 @@ local function load(source: string, debugName: string, env: { [string]: any }, n
 	for index, name in names do
 		values[index] = env[name]
 	end
-	local start = 1
-	while string.sub(source, start, start + 2) == "--!" do
-		start = (string.find(source, "\n", start, true) or #source) + 1
+	local parameters = table.concat(names, ", ")
+	local key = debugName .. "\0" .. parameters
+	local compiled = nativeFactories[key]
+	if compiled == nil or compiled.source ~= source then
+		local start = 1
+		while string.sub(source, start, start + 2) == "--!" do
+			start = (string.find(source, "\n", start, true) or #source) + 1
+		end
+		local wrapped = string.sub(source, 1, start - 1)
+			.. `return function({parameters}) `
+			.. string.sub(source, start)
+			.. "\nend"
+		compiled = { source = source, create = luau.load(wrapped, { debugName = debugName, codegenEnabled = true })() }
+		nativeFactories[key] = compiled
 	end
-	local wrapped = string.sub(source, 1, start - 1)
-		.. `return function({table.concat(names, ", ")}) `
-		.. string.sub(source, start)
-		.. "\nend"
-	local key = `{debugName}\0{wrapped}`
-	local factory = compiled[key]
-	if factory == nil then
-		factory = luau.load(wrapped, { debugName = debugName, codegenEnabled = true })()
-		compiled[key] = factory
-	end
-	return factory(table.unpack(values, 1, #names))
+	return compiled.create(table.unpack(values, 1, #names))
 end
 
 -- The file a module node stands for: `dir/Name.luau` or `dir/Name/init.luau`.
@@ -76,11 +103,13 @@ end
 -- built eagerly: Lune's fs calls yield, which a metamethod cannot.
 local function nodeFor(loader: Loader, dir: string, name: string, parent: any): any
 	local path = if dir == "" then name else `{dir}/{name}`
-	local nodes = (loader :: any).nodes
+	local nodes = loader.nodes
 	if nodes[path] then
 		return nodes[path]
 	end
-	local node = (loader :: any).hosts[path]
+	-- A spec may supply the node for a path: an instance-like table that stands
+	-- for that module on both sides, with attributes and room for children.
+	local node = loader.hosts[path]
 	if node == nil then
 		node = setmetatable({ Name = name, Parent = parent, __path = path }, {
 			__tostring = function()
@@ -123,6 +152,7 @@ function Loader.require(self: Loader, path: string): any
 	dir = dir or ""
 	file = file or path
 	local moduleName = string.gsub(file :: string, "%.luau$", "")
+	-- init.luau stands for its folder; its parent is the folder's parent.
 	local scriptNode
 	local function folderNode(folder: string): any
 		local parentDir, folderName = string.match(folder, "^(.*)/([^/]+)$")
@@ -135,6 +165,8 @@ function Loader.require(self: Loader, path: string): any
 		scriptNode = folderNode(dir :: string)[moduleName]
 	end
 
+	-- Lune injects its standard globals into this table; Roblox datatypes
+	-- (Vector3, Enum...) and the spec's globals are set on it directly.
 	local env: { [string]: any } = {}
 	for key, value in roblox :: any do
 		env[key] = value
