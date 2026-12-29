@@ -2,7 +2,7 @@
 
 All notable changes to Volvere are documented here.
 
-## Unreleased
+## 0.1.1 - 29 December 2026
 
 ### Changed
 - **Float binary-lifting step (`src/init.luau`):** `bitUpperBound` and `bitLowerBound` halve `step` with `step *= 0.5` (`while step >= 1`) instead of `bit32.rshift(step, 1)` (removing unused `bit32_rshift`). Keeps `pos` and `step` in doubles with no int/float roundtrips and produces bit-for-bit identical results. On 100k-item paired benchmarks (3 processes, 7 alternating rounds, pinned P-cores): `IndexAtOffset` **1.49×–1.57×** native / **1.08×–1.14×** interpreted; `Query` **1.38×–1.40×** native / **1.07×–1.11×** interpreted; `build`/`GetOffset`/`SetItemSize`/`AssignSlots` tied.

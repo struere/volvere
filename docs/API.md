@@ -19,7 +19,7 @@ local Volvere = require(ReplicatedStorage.Volvere)
 | `Volvere.list(options)` | Creates a 1D `VirtualList` starting in O(1) fixed-size mode (zero backing arrays). |
 | `Volvere.grid(options)` | Creates a 2D `VirtualGrid` with O(1) column calculation, cell geometry, and row windowing. |
 | `Volvere.budget(count, budgetSeconds, workFn)` | Creates a `BudgetHandle` that executes `workFn(1..count)` sequentially across frames within `budgetSeconds` per step. |
-| `Volvere.VERSION` | Version string (e.g. `"0.1.0"`). |
+| `Volvere.VERSION` | Version string (e.g. `"0.1.1"`). |
 
 ## VirtualList (1D)
 
