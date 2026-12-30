@@ -9,6 +9,10 @@ All notable changes to Volvere are documented here.
   slot with a pair of fields. `GetCellRect` is 1.38 times as fast in native code and 1.03 times
   interpreted, `GetCell` 1.12 and 1.02 times (Apple M1, Lune 0.11.2, median of 3 processes).
 
+### Fixed
+- `grid:SetViewportWidth` could count infinitely many columns with tiny cells or huge widths, which made
+  the row count and height `NaN` and `ScrollOffsetFor` throw. Columns now stop at 2^53.
+
 ## 0.1.1 - 29 December 2026
 
 ### Changed

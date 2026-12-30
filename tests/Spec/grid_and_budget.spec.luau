@@ -236,7 +236,19 @@ do
 	assert(zeroHandle:Step() == true and not zeroCalled)
 end
 
--- 5. Validation errors for grid and budget.
+-- 5. A division that overflows still gives a finite number of columns.
+do
+	local Volvere = load()
+	local tiny = Volvere.grid({ count = 10, itemWidth = 1e-300, itemHeight = 20 })
+	tiny:SetViewportWidth(1e300)
+	assert(tiny:GetColumns() == 2 ^ 53 and tiny:GetRowCount() == 1 and tiny:GetTotalHeight() == 20)
+	assert(tiny:ScrollOffsetFor(10, 10, 0, "end") == 10)
+	local wide = Volvere.grid({ count = 10, itemWidth = 1e308, itemHeight = 20, gapX = 1e308 })
+	wide:SetViewportWidth(1e308)
+	assert(wide:GetColumns() == 1 and wide:GetRowCount() == 10)
+end
+
+-- 6. Validation errors for grid and budget.
 do
 	local Volvere = load()
 	assert(not pcall(Volvere.grid, "bad"))

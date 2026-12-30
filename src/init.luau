@@ -605,6 +605,8 @@ end
 local VirtualGrid = {}
 VirtualGrid.__index = VirtualGrid
 
+local MAX_COLUMNS = 2 ^ 53
+
 function VirtualGrid:SetCount(count: number)
 	local err = checkNonNegInt(count, "count")
 	if err then
@@ -624,7 +626,8 @@ function VirtualGrid:SetViewportWidth(width: number)
 	end
 	local usable = width - 2 * self._paddingX
 	local cols = math_floor((usable + self._columnGap) / (self._itemWidth + self._columnGap))
-	self._columns = if cols > 1 then cols else 1
+	-- Tiny cells can overflow the division, and infinity would make every row count NaN.
+	self._columns = if cols > MAX_COLUMNS then MAX_COLUMNS elseif cols > 1 then cols else 1
 end
 
 function VirtualGrid:GetColumns(): number
