@@ -1,4 +1,4 @@
-# Volvere Design & Performance Notes
+# Volvere design
 
 Volvere is a single-file, zero-dependency headless virtualization engine
 (`src/init.luau`) built for [Struere](https://github.com/struere). It separates

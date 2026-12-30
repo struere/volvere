@@ -155,7 +155,7 @@ gate CI runs:
 lune run tools/verify.luau
 ```
 
-Run benchmarks:
+### Benchmarks
 
 ```sh
 lune run benchmarks/bench.luau
