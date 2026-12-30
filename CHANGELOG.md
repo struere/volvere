@@ -2,6 +2,13 @@
 
 All notable changes to Volvere are documented here.
 
+## Unreleased
+
+### Changed
+- Renamed a private grid field so that `GetCount`, `GetCell` and `GetCellRect` no longer share a hash
+  slot with a pair of fields. `GetCellRect` is 1.38 times as fast in native code and 1.03 times
+  interpreted, `GetCell` 1.12 and 1.02 times (Apple M1, Lune 0.11.2, median of 3 processes).
+
 ## 0.1.1 - 29 December 2026
 
 ### Changed

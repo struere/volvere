@@ -93,6 +93,10 @@ numeric or `false` sentinels (never `nil`), achieving 100% fill of an 8-slot
 Luau `DUPTABLE` with zero hash-table spillover and zero `__index` metatable
 fallthrough when reading internal state.
 
+The grid's column gap is `_columnGap`, not `_gapX`, so that no method of a grid
+[shares a hash slot](https://github.com/struere/discere/blob/main/docs/FINDINGS.md#keep-method-names-out-of-a-crowded-hash-slot)
+with two fields.
+
 ### 6. Non-Starving Frame-Time Budgeting
 
 `Volvere.budget(count, budgetSeconds, workFn)` uses a `repeat ... until` loop

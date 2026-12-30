@@ -623,7 +623,7 @@ function VirtualGrid:SetViewportWidth(width: number)
 		error(err, 2)
 	end
 	local usable = width - 2 * self._paddingX
-	local cols = math_floor((usable + self._gapX) / (self._itemWidth + self._gapX))
+	local cols = math_floor((usable + self._columnGap) / (self._itemWidth + self._columnGap))
 	self._columns = if cols > 1 then cols else 1
 end
 
@@ -661,7 +661,7 @@ function VirtualGrid:GetCellRect(index: number): (number, number, number, number
 	local col = zero % columns
 	local itemWidth = self._itemWidth
 	local itemHeight = self._itemHeight
-	local x = self._paddingX + col * (itemWidth + self._gapX)
+	local x = self._paddingX + col * (itemWidth + self._columnGap)
 	local y = self._paddingY + row * (itemHeight + self._gapY)
 	return x, y, itemWidth, itemHeight
 end
@@ -681,7 +681,7 @@ function VirtualGrid:GetCell(index: number)
 		index = index,
 		row = row + 1,
 		column = col + 1,
-		x = self._paddingX + col * (itemWidth + self._gapX),
+		x = self._paddingX + col * (itemWidth + self._columnGap),
 		y = self._paddingY + row * (itemHeight + self._gapY),
 		width = itemWidth,
 		height = itemHeight,
@@ -903,6 +903,8 @@ function Volvere.list(options: { count: number?, itemSize: number, gap: number? 
 	}, VirtualList)
 end
 
+-- Field names matter here: a method whose name shares a hash slot with two or more fields
+-- is slower to call. Check a change with tools/slots.luau in struere/discere.
 function Volvere.grid(options: {
 	count: number?,
 	itemWidth: number,
@@ -936,7 +938,7 @@ function Volvere.grid(options: {
 		_count = count,
 		_itemWidth = itemWidth,
 		_itemHeight = itemHeight,
-		_gapX = gapX,
+		_columnGap = gapX,
 		_gapY = gapY,
 		_paddingX = paddingX,
 		_paddingY = paddingY,
