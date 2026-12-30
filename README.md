@@ -7,7 +7,7 @@ Part of [Struere](https://github.com/struere). Zero dependencies and zero UI
 coupling — works with any `ScrollingFrame` or custom viewport across Roblox and
 standalone Luau.
 
-Release: [v0.1.1](https://github.com/struere/volvere/releases/tag/v0.1.1) · [Documentation & live demo](https://struere.github.io/volvere/)
+Release: [v0.1.2](https://github.com/struere/volvere/releases/tag/v0.1.2) · [Documentation & live demo](https://struere.github.io/volvere/)
 
 ## Quick start
 

@@ -2,7 +2,7 @@
 
 All notable changes to Volvere are documented here.
 
-## Unreleased
+## 0.1.2 - 29 December 2026
 
 ### Changed
 - Renamed a private grid field so that `GetCount`, `GetCell` and `GetCellRect` no longer share a hash

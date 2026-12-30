@@ -878,7 +878,7 @@ end
 --------------------------------------------------------------------------------
 
 local Volvere = {}
-Volvere.VERSION = "0.1.1"
+Volvere.VERSION = "0.1.2"
 
 function Volvere.list(options: { count: number?, itemSize: number, gap: number? })
 	if type(options) ~= "table" then
