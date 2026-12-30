@@ -6,6 +6,8 @@ export default defineConfig({
 	site: SITE_ORIGIN,
 	base: BASE_PATH,
 	outDir: '../../public',
+	// Keep the space at a line break inside text. The default drops it, which joins words to inline code.
+	compressHTML: true,
 	integrations: [
 		starlight({
 			title: 'Volvere',
